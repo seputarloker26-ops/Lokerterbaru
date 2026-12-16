@@ -202,12 +202,21 @@
   </div>
 
   <script>
-    // Ganti dengan URL Web App Google Apps Script Anda (berakhiran /exec)
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhOtGtwx4Sfxc7f4kXgziTptsFGgecD1heCAeVKCJJTLrzCETkYw3e1n_tXsnv3nJZ/exec";
 
     const WATERMARK_STORAGE_KEY = "idea_owner_watermark_v1";
     let sessionPassword = "";
     let logoBase64 = "";
+
+    async function postToGas(payloadObj) {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payloadObj)
+      });
+      const text = await res.text();
+      return JSON.parse(text);
+    }
 
     // --- 1. Watermark Foto Ide di Bagian Atas ---
     function loadSavedWatermark() {
@@ -272,23 +281,13 @@
       const errEl = document.getElementById("loginError");
       errEl.classList.add("hidden");
 
-      if (!SCRIPT_URL || SCRIPT_URL.startsWith("MASUKKAN_")) {
-        errEl.textContent = "URL Google Apps Script belum diatur di admin.html.";
-        errEl.classList.remove("hidden");
-        return;
-      }
-
       const inputPass = document.getElementById("loginPassword").value.trim();
       const btn = document.getElementById("loginBtn");
       btn.disabled = true;
       btn.textContent = "Memverifikasi...";
 
       try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({ action: "verifyAdmin", password: inputPass })
-        });
-        const data = await res.json();
+        const data = await postToGas({ action: "verifyAdmin", password: inputPass });
 
         if (data.status === "success") {
           sessionPassword = inputPass;
@@ -337,4 +336,154 @@
           }
           canvas.width = width;
           canvas.height = height;
-          canvas.getContext("2d").drawImage
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+
+          logoBase64 = canvas.toDataURL("image/jpeg", 0.75);
+          const preview = document.getElementById("logoPreview");
+          preview.src = logoBase64;
+          preview.classList.remove("hidden");
+          document.getElementById("logoInfo").textContent = `Logo siap (${width}x${height}px).`;
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // --- 4. Upload Loker Baru ---
+    document.getElementById("adminJobForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!sessionPassword) {
+        alert("Sesi berakhir, silakan login ulang.");
+        return;
+      }
+      if (!logoBase64) {
+        alert("Silakan unggah logo terlebih dahulu.");
+        return;
+      }
+
+      const btn = document.getElementById("submitJobBtn");
+      btn.disabled = true;
+      btn.textContent = "Mengunggah...";
+
+      const payload = {
+        action: "addJob",
+        password: sessionPassword,
+        posisi: document.getElementById("posisi").value.trim(),
+        perusahaan: document.getElementById("perusahaan").value.trim(),
+        lokasi: document.getElementById("lokasi").value.trim(),
+        tipe: document.getElementById("tipe").value,
+        deskripsi: document.getElementById("deskripsi").value.trim(),
+        link: document.getElementById("link").value.trim(),
+        logo: logoBase64
+      };
+
+      try {
+        const result = await postToGas(payload);
+        alert(result.message || "Selesai.");
+        if (result.status === "success") {
+          document.getElementById("adminJobForm").reset();
+          document.getElementById("logoPreview").classList.add("hidden");
+          document.getElementById("logoInfo").textContent = "Ukuran logo otomatis disesuaikan agar ringan.";
+          logoBase64 = "";
+          await loadJobsForAdmin();
+        }
+      } catch (err) {
+        alert("Gagal mengunggah loker.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Upload & Terbitkan Loker";
+      }
+    });
+
+    // --- 5. Memuat & Menghapus Loker ---
+    async function loadJobsForAdmin() {
+      const listEl = document.getElementById("manageJobsList");
+      listEl.innerHTML = "Memuat daftar loker...";
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getJobs`);
+        const data = await res.json();
+        const jobs = data.jobs || [];
+
+        if (!jobs.length) {
+          listEl.innerHTML = `<p class="text-slate-500">Belum ada lowongan tersimpan.</p>`;
+          return;
+        }
+
+        listEl.innerHTML = jobs.map(job => `
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-900 truncate">${job.posisi}</p>
+              <p class="text-xs text-slate-500 truncate">${job.perusahaan} • ${job.lokasi || "-"} • ID: ${job.id}</p>
+            </div>
+            <button
+              type="button"
+              onclick="deleteJobById('${String(job.id).replace(/'/g, "")}')"
+              class="shrink-0 bg-red-600 text-white text-xs font-semibold px-3 py-2 rounded-lg hover:bg-red-700 transition">
+              Hapus
+            </button>
+          </div>
+        `).join("");
+      } catch (err) {
+        listEl.innerHTML = `<p class="text-red-600">Gagal memuat daftar loker.</p>`;
+      }
+    }
+
+    async function deleteJobById(jobId) {
+      if (!sessionPassword) return;
+      if (!confirm("Yakin ingin menghapus lowongan ini?")) return;
+
+      try {
+        const result = await postToGas({
+          action: "deleteJob",
+          password: sessionPassword,
+          id: jobId
+        });
+        alert(result.message || "Proses selesai.");
+        if (result.status === "success") {
+          await loadJobsForAdmin();
+        }
+      } catch (err) {
+        alert("Gagal menghapus loker.");
+      }
+    }
+
+    // --- 6. Ubah Password Pribadi ---
+    document.getElementById("changePasswordForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!sessionPassword) return;
+
+      const newPass = document.getElementById("newPasswordInput").value.trim();
+      if (newPass.length < 6) {
+        alert("Password baru minimal 6 karakter.");
+        return;
+      }
+
+      const btn = document.getElementById("changePassBtn");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      try {
+        const result = await postToGas({
+          action: "changePassword",
+          oldPassword: sessionPassword,
+          newPassword: newPass
+        });
+        alert(result.message || "Selesai.");
+        if (result.status === "success") {
+          sessionPassword = newPass;
+          document.getElementById("newPasswordInput").value = "";
+        }
+      } catch (err) {
+        alert("Gagal mengubah password.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan Password Baru";
+      }
+    });
+
+    document.getElementById("refreshJobsBtn").addEventListener("click", loadJobsForAdmin);
+    loadSavedWatermark();
+  </script>
+</body>
+                </html>
