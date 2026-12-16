@@ -15,7 +15,7 @@
       <div class="flex items-center justify-between border-b pb-4 mb-5">
         <div>
           <h1 class="text-xl font-bold text-slate-900">Login Pemilik Website</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Akses khusus pengelola utama.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Waktu, lokasi & perangkat login dicatat otomatis.</p>
         </div>
         <a href="index.html" class="text-sm font-medium text-indigo-600 hover:underline">← Beranda</a>
       </div>
@@ -42,14 +42,14 @@
       </form>
     </section>
 
-    <!-- Dashboard Admin (Hanya Muncul Setelah Password Benar) -->
+    <!-- Dashboard Admin -->
     <div id="adminDashboard" class="hidden space-y-6">
 
       <!-- Bar Atas Dashboard -->
       <div class="bg-white px-5 py-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 class="text-lg font-bold text-slate-900">Kelola Lowongan Kerja</h1>
-          <p class="text-xs text-slate-500">Upload lowongan baru, hapus lowongan, atau ubah password Anda.</p>
+          <p id="sessionMeta" class="text-xs text-slate-500">Sesi admin aktif.</p>
         </div>
         <div class="flex items-center gap-3">
           <a href="index.html" class="text-xs sm:text-sm font-medium text-indigo-600 hover:underline">Lihat Web</a>
@@ -62,7 +62,7 @@
         </div>
       </div>
 
-      <!-- Area Foto Watermark Ide Pemilik Website (Khusus Setelah Login Admin) -->
+      <!-- Area Foto Watermark Ide Pemilik Website -->
       <section class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
@@ -79,7 +79,7 @@
                 Identitas & Watermark Ide
               </span>
               <h2 class="text-sm sm:text-base font-bold text-slate-900">Foto Watermark Ide Pemilik Website</h2>
-              <p class="text-xs text-slate-500">Hanya dapat diubah atau dihapus oleh admin yang sudah login.</p>
+              <p class="text-xs text-slate-500">Hanya dapat diubah oleh admin yang sudah login.</p>
             </div>
           </div>
 
@@ -162,7 +162,7 @@
         </form>
       </section>
 
-      <!-- Daftar Loker Tersimpan (Untuk Dihapus oleh Admin) -->
+      <!-- Daftar Loker Tersimpan -->
       <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-base font-bold text-slate-900">Daftar Loker Terpublikasi</h2>
@@ -208,17 +208,43 @@
     let sessionPassword = "";
     let logoBase64 = "";
 
+    function getDeviceInfo() {
+      const ua = navigator.userAgent || "Unknown";
+      const res = `${window.screen.width}x${window.screen.height}`;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown TZ";
+      return `${ua} | Layar: ${res} | Zona: ${tz}`;
+    }
+
+    async function getLocationInfo() {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Zona tidak diketahui";
+      if (!navigator.geolocation) {
+        return `Zona: ${tz}`;
+      }
+      return new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude.toFixed(4);
+            const lon = pos.coords.longitude.toFixed(4);
+            resolve(`Koordinat: ${lat}, ${lon} (${tz})`);
+          },
+          () => resolve(`Zona: ${tz} (Izin lokasi tidak diberikan)`),
+          { timeout: 3000, maximumAge: 60000 }
+        );
+      });
+    }
+
     async function postToGas(payloadObj) {
+      const deviceInfo = getDeviceInfo();
+      const locationInfo = await getLocationInfo();
       const res = await fetch(SCRIPT_URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payloadObj)
+        body: JSON.stringify({ ...payloadObj, deviceInfo, locationInfo })
       });
       const text = await res.text();
       return JSON.parse(text);
     }
 
-    // --- 1. Watermark Foto Ide (Hanya Bisa Diubah Saat Sesi Admin Aktif) ---
     function loadSavedWatermark() {
       if (!sessionPassword) return;
       const saved = localStorage.getItem(WATERMARK_STORAGE_KEY);
@@ -278,7 +304,6 @@
       loadSavedWatermark();
     });
 
-    // --- 2. Login Admin ---
     document.getElementById("loginForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       const errEl = document.getElementById("loginError");
@@ -297,6 +322,7 @@
           document.getElementById("loginPassword").value = "";
           document.getElementById("loginSection").classList.add("hidden");
           document.getElementById("adminDashboard").classList.remove("hidden");
+          document.getElementById("sessionMeta").textContent = `Login tercatat: ${new Date().toLocaleString("id-ID")} • ${navigator.platform || "Perangkat"}`;
           loadSavedWatermark();
           await loadJobsForAdmin();
         } else {
@@ -322,7 +348,6 @@
       document.getElementById("loginSection").classList.remove("hidden");
     });
 
-    // --- 3. Kompresi Logo Loker ---
     document.getElementById("logoInput").addEventListener("change", function (e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -357,7 +382,6 @@
       reader.readAsDataURL(file);
     });
 
-    // --- 4. Upload Loker Baru ---
     document.getElementById("adminJobForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!sessionPassword) {
@@ -403,13 +427,12 @@
       }
     });
 
-    // --- 5. Memuat & Menghapus Loker ---
     async function loadJobsForAdmin() {
       const listEl = document.getElementById("manageJobsList");
       listEl.innerHTML = "Memuat daftar loker...";
 
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=getJobs`);
+        const res = await fetch(`${SCRIPT_URL}?action=getJobs&visit=0`);
         const data = await res.json();
         const jobs = data.jobs || [];
 
@@ -456,7 +479,6 @@
       }
     }
 
-    // --- 6. Ubah Password Pribadi ---
     document.getElementById("changePasswordForm").addEventListener("submit", async function (e) {
       e.preventDefault();
       if (!sessionPassword) return;
