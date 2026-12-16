@@ -56,7 +56,7 @@
       </div>
     </section>
 
-    <!-- Daftar Lowongan Kerja (Kosong Bawaan, Terisi Otomatis dari Upload Admin) -->
+    <!-- Daftar Lowongan Kerja -->
     <section>
       <div class="flex items-center justify-between mb-3">
         <h1 class="text-lg font-bold text-slate-900">Lowongan Kerja Tersedia</h1>
@@ -69,9 +69,18 @@
       </div>
     </section>
 
-    <!-- Diagram Statistik Pengunjung -->
-    <section class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
-      <h2 class="text-base font-bold text-slate-900 mb-3">Statistik Pengunjung Bulanan</h2>
+    <!-- Diagram Statistik Nyata Pengunjung & Pelamar -->
+    <section class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Statistik Nyata Pengunjung & Pelamar</h2>
+          <p class="text-xs text-slate-500">Dihitung langsung dari kunjungan halaman dan klik tombol lamar lowongan.</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs font-semibold">
+          <span id="totalVisitorsBadge" class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">Pengunjung: 0</span>
+          <span id="totalApplicantsBadge" class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full">Pelamar: 0</span>
+        </div>
+      </div>
       <div class="relative h-56 sm:h-64">
         <canvas id="visitorChart"></canvas>
       </div>
@@ -98,13 +107,11 @@
   </footer>
 
   <script>
-    // Samakan dengan SCRIPT_URL di admin.html Anda
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxhOtGtwx4Sfxc7f4kXgziTptsFGgecD1heCAeVKCJJTLrzCETkYw3e1n_tXsnv3nJZ/exec";
-
-    // Dikosongkan agar tidak ada lowongan bawaan/demo; hanya loker dari admin yang tampil
-    const DEFAULT_JOBS = [];
+    const VISIT_SESSION_KEY = "kerjahub_visited_session_v1";
 
     let allJobs = [];
+    let currentStats = { labels: [], pengunjung: [], pelamar: [] };
     let chartInstance = null;
 
     function renderJobs(list) {
@@ -122,7 +129,7 @@
         return;
       }
 
-      container.innerHTML = list.map(job => {
+      container.innerHTML = list.map((job, idx) => {
         const logoHtml = job.logo && String(job.logo).startsWith("data:image")
           ? `<img src="${job.logo}" alt="${job.perusahaan || "Logo"}" class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-50" />`
           : `<div class="w-14 h-14 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-lg flex items-center justify-center shrink-0">
@@ -152,6 +159,7 @@
             ${job.link ? `
               <div class="pt-1">
                 <a href="${job.link}" target="_blank" rel="noopener noreferrer"
+                   onclick="recordApplicantClick(${idx})"
                    class="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-indigo-700 transition">
                   Lamar Lowongan ↗
                 </a>
@@ -160,6 +168,27 @@
           </article>
         `;
       }).join("");
+    }
+
+    async function recordApplicantClick(index) {
+      if (currentStats.pelamar && currentStats.pelamar.length > 0) {
+        const lastIdx = currentStats.pelamar.length - 1;
+        currentStats.pelamar[lastIdx] = (Number(currentStats.pelamar[lastIdx]) || 0) + 1;
+        renderChart(currentStats);
+      }
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "trackApply",
+            jobId: allJobs[index] ? allJobs[index].id : ""
+          })
+        });
+      } catch (err) {
+        // Mengabaikan kegagalan jaringan latar belakang agar tautan lamar tetap terbuka lancar
+      }
     }
 
     function applyFilter() {
@@ -177,10 +206,19 @@
     }
 
     function renderChart(stats) {
-      const ctx = document.getElementById("visitorChart").getContext("2d");
-      const labels = (stats && stats.labels && stats.labels.length) ? stats.labels : ["Des"];
-      const values = (stats && stats.data && stats.data.length) ? stats.data : [0];
+      const safeStats = stats || { labels: [], pengunjung: [], pelamar: [] };
+      const bulanSekarang = new Date().toLocaleString("id-ID", { month: "short" });
+      const labels = safeStats.labels && safeStats.labels.length ? safeStats.labels : [bulanSekarang];
+      const visitors = safeStats.pengunjung && safeStats.pengunjung.length ? safeStats.pengunjung : [0];
+      const applicants = safeStats.pelamar && safeStats.pelamar.length ? safeStats.pelamar : [0];
 
+      const totalVisitors = visitors.reduce((acc, n) => acc + (Number(n) || 0), 0);
+      const totalApplicants = applicants.reduce((acc, n) => acc + (Number(n) || 0), 0);
+
+      document.getElementById("totalVisitorsBadge").textContent = `Pengunjung: ${totalVisitors}`;
+      document.getElementById("totalApplicantsBadge").textContent = `Pelamar: ${totalApplicants}`;
+
+      const ctx = document.getElementById("visitorChart").getContext("2d");
       if (chartInstance) {
         chartInstance.destroy();
       }
@@ -189,14 +227,24 @@
         type: "bar",
         data: {
           labels: labels,
-          datasets: [{
-            label: "Jumlah Pengunjung",
-            data: values,
-            backgroundColor: "rgba(79, 70, 229, 0.75)",
-            borderColor: "rgb(79, 70, 229)",
-            borderWidth: 1,
-            borderRadius: 8
-          }]
+          datasets: [
+            {
+              label: "Pengunjung Nyata",
+              data: visitors,
+              backgroundColor: "rgba(79, 70, 229, 0.8)",
+              borderColor: "rgb(79, 70, 229)",
+              borderWidth: 1,
+              borderRadius: 6
+            },
+            {
+              label: "Pelamar Nyata (Klik Lamar)",
+              data: applicants,
+              backgroundColor: "rgba(16, 185, 129, 0.8)",
+              borderColor: "rgb(16, 185, 129)",
+              borderWidth: 1,
+              borderRadius: 6
+            }
+          ]
         },
         options: {
           responsive: true,
@@ -212,17 +260,24 @@
     }
 
     async function loadPortalData() {
-      allJobs = [...DEFAULT_JOBS];
-      renderJobs(allJobs);
+      renderJobs([]);
       renderChart(null);
 
+      const sudahHitungSesi = sessionStorage.getItem(VISIT_SESSION_KEY) === "1";
+      const visitParam = sudahHitungSesi ? "0" : "1";
+
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=getJobs`);
+        const res = await fetch(`${SCRIPT_URL}?action=getJobs&visit=${visitParam}`);
         const data = await res.json();
-        const sheetJobs = Array.isArray(data.jobs) ? data.jobs : [];
-        allJobs = [...sheetJobs, ...DEFAULT_JOBS];
+
+        if (!sudahHitungSesi) {
+          sessionStorage.setItem(VISIT_SESSION_KEY, "1");
+        }
+
+        allJobs = Array.isArray(data.jobs) ? data.jobs : [];
+        currentStats = data.stats || { labels: [], pengunjung: [], pelamar: [] };
         applyFilter();
-        renderChart(data.stats);
+        renderChart(currentStats);
       } catch (err) {
         applyFilter();
       }
