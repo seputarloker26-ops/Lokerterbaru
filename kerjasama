@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kolaborasi Perusahaan — Posting Lowongan Kerja</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
+
+  <div class="max-w-2xl mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
+    <div class="flex items-center justify-between border-b pb-4 mb-6">
+      <div>
+        <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Folder Kolaborasi</span>
+        <h1 class="text-2xl font-bold text-slate-900">Kerjasama Posting Pekerjaan</h1>
+        <p class="text-sm text-slate-500 mt-0.5">
+          Untuk perusahaan atau pemilik usaha yang ingin memposting lowongan pekerjaan yang diinginkan.
+        </p>
+      </div>
+      <a href="../index.html" class="text-sm font-medium text-indigo-600 hover:underline shrink-0">← Kembali</a>
+    </div>
+
+    <form id="partnerForm" class="space-y-4">
+      <div>
+        <label class="block text-sm font-semibold mb-1">Nama Perusahaan / Usaha / Bos *</label>
+        <input type="text" id="perusahaan" required placeholder="Contoh: PT Maju Bersama / Budi Santoso"
+               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Kontak Resmi (WhatsApp / Email) *</label>
+        <input type="text" id="kontak" required placeholder="Contoh: 0812xxxxxxxx / hr@perusahaan.com"
+               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Posisi Pekerjaan yang Diinginkan *</label>
+        <input type="text" id="posisi" required placeholder="Contoh: Kasir, Teknisi AC, Staff Gudang"
+               class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm" />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold mb-1">Detail Pekerjaan, Kualifikasi & Link Lamar *</label>
+        <textarea id="detail" rows="5" required
+                  placeholder="Tuliskan lokasi kerja, gaji/benefit, kualifikasi pelamar, serta link atau nomor tujuan lamaran..."
+                  class="w-full border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm"></textarea>
+      </div>
+
+      <button type="submit" id="submitPartnerBtn"
+              class="w-full bg-amber-400 text-slate-900 font-bold py-3 rounded-xl hover:bg-amber-300 transition">
+        Kirim Pengajuan Pekerjaan
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "MASUKKAN_URL_WEB_APP_GOOGLE_SCRIPT_ANDA";
+
+    document.getElementById("partnerForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      if (!SCRIPT_URL || SCRIPT_URL.startsWith("MASUKKAN_")) {
+        alert("Silakan isi SCRIPT_URL Google Apps Script terlebih dahulu.");
+        return;
+      }
+
+      const btn = document.getElementById("submitPartnerBtn");
+      btn.disabled = true;
+      btn.textContent = "Mengirim Pengajuan...";
+
+      const payload = {
+        action: "addPartner",
+        perusahaan: document.getElementById("perusahaan").value.trim(),
+        kontak: document.getElementById("kontak").value.trim(),
+        posisi: document.getElementById("posisi").value.trim(),
+        detail: document.getElementById("detail").value.trim()
+      };
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        alert(result.message || "Pengajuan terkirim.");
+        if (result.status === "success") {
+          document.getElementById("partnerForm").reset();
+        }
+      } catch (err) {
+        alert("Gagal mengirim pengajuan. Periksa koneksi atau URL script.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Kirim Pengajuan Pekerjaan";
+      }
+    });
+  </script>
+</body>
+</html>
