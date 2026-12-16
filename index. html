@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Loker — Terhubung Google Sheets & GitHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Navigasi -->
+  <nav class="bg-indigo-700 text-white shadow sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <a href="index.html" class="text-xl font-bold flex items-center gap-2">
+        <i class="fa-solid fa-briefcase text-amber-300"></i>
+        <span>KerjaHub</span>
+      </a>
+      <div class="flex items-center gap-2 sm:gap-3 text-sm font-medium">
+        <a href="kerjasama/index.html" class="bg-amber-400 text-slate-900 px-3.5 py-2 rounded-lg font-semibold hover:bg-amber-300 transition">
+          <i class="fa-solid fa-handshake mr-1"></i> Kolaborasi Perusahaan
+        </a>
+        <a href="admin.html" class="bg-indigo-900/80 hover:bg-indigo-950 px-3.5 py-2 rounded-lg transition">
+          <i class="fa-solid fa-user-shield mr-1"></i> Upload Loker (Admin)
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-indigo-700 via-blue-700 to-sky-600 text-white py-12 px-4">
+    <div class="max-w-4xl mx-auto text-center">
+      <span class="inline-block bg-white/15 text-xs font-semibold px-3 py-1 rounded-full mb-3">
+        Database Google Sheets • Hosting GitHub Pages
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Lowongan Kerja Terbaru & Terkurasi</h1>
+      <p class="mt-2 text-blue-100 text-sm sm:text-base">
+        Informasi loker dikelola langsung oleh pemilik website. Perusahaan dapat mengajukan lowongan lewat menu Kolaborasi.
+      </p>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-6xl mx-auto w-full px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8 flex-1">
+
+    <!-- Daftar Lowongan -->
+    <section class="lg:col-span-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <h2 class="text-xl font-bold text-slate-900">Daftar Lowongan Tersedia</h2>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Cari posisi, perusahaan, atau kota..."
+          class="border border-slate-300 bg-white rounded-lg px-3.5 py-2 text-sm w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+      </div>
+
+      <div id="statusBanner" class="mb-4 text-xs text-slate-500"></div>
+      <div id="jobContainer" class="space-y-4"></div>
+    </section>
+
+    <!-- Sidebar: Diagram Pengunjung & Sosial Media Pembuat -->
+    <aside class="space-y-6">
+
+      <!-- Diagram Total Pengunjung -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex items-center justify-between mb-1">
+          <h3 class="font-bold text-base text-slate-900">Diagram Total Pengunjung</h3>
+          <span id="totalVisitorBadge" class="text-xs font-bold bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-full">
+            Total: 0
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">Akumulasi kunjungan website per bulan</p>
+        <canvas id="visitorChart" height="210"></canvas>
+      </div>
+
+      <!-- Sosial Media Pembuat Website -->
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200">
+        <h3 class="font-bold text-base text-slate-900 mb-1">Follow Pembuat Website</h3>
+        <p class="text-xs text-slate-500 mb-4">Ikuti kanal resmi pembuat website untuk update karier & info terbaru:</p>
+
+        <div class="grid grid-cols-2 gap-2.5 text-sm">
+          <a href="https://instagram.com/ganti_username" target="_blank" rel="noopener"
+             class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-pink-400 hover:bg-pink-50/50 transition">
+            <i class="fa-brands fa-instagram text-pink-600 text-lg"></i>
+            <span class="font-medium">Instagram</span>
+          </a>
+          <a href="https://linkedin.com/in/ganti_username" target="_blank" rel="noopener"
+             class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition">
+            <i class="fa-brands fa-linkedin text-blue-700 text-lg"></i>
+            <span class="font-medium">LinkedIn</span>
+          </a>
+          <a href="https://tiktok.com/@ganti_username" target="_blank" rel="noopener"
+             class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-slate-400 hover:bg-slate-100 transition">
+            <i class="fa-brands fa-tiktok text-slate-900 text-lg"></i>
+            <span class="font-medium">TikTok</span>
+          </a>
+          <a href="https://youtube.com/@ganti_username" target="_blank" rel="noopener"
+             class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-red-400 hover:bg-red-50/50 transition">
+            <i class="fa-brands fa-youtube text-red-600 text-lg"></i>
+            <span class="font-medium">YouTube</span>
+          </a>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-5 px-4 text-center">
+    <p>© 2026 KerjaHub • Dibangun dengan Google Sheets & GitHub Pages</p>
+  </footer>
+
+  <script>
+    // Ganti dengan URL Web App Google Apps Script Anda setelah di-deploy
+    const SCRIPT_URL = "MASUKKAN_URL_WEB_APP_GOOGLE_SCRIPT_ANDA";
+
+    // Data awal agar website langsung tampil penuh bahkan sebelum URL Script diisi
+    const DEMO_DATA = {
+      jobs: [
+        {
+          id: "DEMO-1",
+          tanggal: "17/12/2026",
+          posisi: "Frontend Web Developer",
+          perusahaan: "PT Nusantara Digital Kreasi",
+          lokasi: "Bandung / Hybrid",
+          tipe: "Full-Time",
+          deskripsi: "Mengembangkan antarmuka web responsif menggunakan HTML, Tailwind CSS, dan JavaScript. Terbiasa bekerja dengan Git & GitHub.",
+          link: "https://example.com/lamar-frontend",
+          logo: ""
+        },
+        {
+          id: "DEMO-2",
+          tanggal: "16/12/2026",
+          posisi: "Admin Operasional & Data",
+          perusahaan: "CV Mitra Logistik Sejahtera",
+          lokasi: "Jakarta Selatan",
+          tipe: "Full-Time",
+          deskripsi: "Mengelola pencatatan data harian, koordinasi pengiriman, dan pelaporan mingguan berbasis spreadsheet.",
+          link: "https://example.com/lamar-admin",
+          logo: ""
+        }
+      ],
+      stats: {
+        labels: ["Agu", "Sep", "Okt", "Nov", "Des"],
+        data: [180, 320, 490, 760, 1040]
+      }
+    };
+
+    let allJobs = [];
+    let chartInstance = null;
+
+    function getDefaultLogo(companyName) {
+      const letter = (companyName || "P").charAt(0).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect width="80" height="80" rx="14" fill="#e0e7ff"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="bold" fill="#3730a3">${letter}</text></svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    function renderJobs(jobsToRender) {
+      const container = document.getElementById("jobContainer");
+      if (!jobsToRender.length) {
+        container.innerHTML = `<div class="bg-white p-6 rounded-2xl border text-center text-slate-500 text-sm">Tidak ada lowongan yang cocok dengan pencarian.</div>`;
+        return;
+      }
+
+      container.innerHTML = jobsToRender.map(job => {
+        const logoUrl = (job.logo && job.logo.startsWith("data:image")) ? job.logo : getDefaultLogo(job.perusahaan);
+        return `
+          <article class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 items-start hover:border-indigo-300 transition">
+            <img src="${logoUrl}" alt="Logo ${job.perusahaan}" class="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0 bg-slate-100" />
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap justify-between items-start gap-2">
+                <div>
+                  <h3 class="font-bold text-lg text-indigo-700">${job.posisi}</h3>
+                  <p class="font-semibold text-slate-800 text-sm">${job.perusahaan}</p>
+                </div>
+                <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full">${job.tipe || "Full-Time"}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                <i class="fa-solid fa-location-dot mr-1"></i>${job.lokasi || "-"}
+                <span class="mx-1.5">•</span>
+                <i class="fa-regular fa-calendar mr-1"></i>${job.tanggal || "-"}
+              </p>
+              <p class="text-sm text-slate-600 mt-3 whitespace-pre-line leading-relaxed">${job.deskripsi || ""}</p>
+              <div class="mt-4">
+                <a href="${job.link || "#"}" target="_blank" rel="noopener"
+                   class="inline-flex items-center gap-1.5 bg-indigo-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+                  <span>Lamar Lowongan</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderChart(stats) {
+      const labels = stats.labels || [];
+      const values = (stats.data || []).map(Number);
+      const total = values.reduce((acc, cur) => acc + (isNaN(cur) ? 0 : cur), 0);
+      document.getElementById("totalVisitorBadge").textContent = `Total: ${total.toLocaleString("id-ID")}`;
+
+      const ctx = document.getElementById("visitorChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Total Pengunjung",
+            data: values,
+            backgroundColor: "#4f46e5",
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    document.getElementById("searchInput").addEventListener("input", function () {
+      const q = this.value.toLowerCase().trim();
+      const filtered = allJobs.filter(j =>
+        String(j.posisi || "").toLowerCase().includes(q) ||
+        String(j.perusahaan || "").toLowerCase().includes(q) ||
+        String(j.lokasi || "").toLowerCase().includes(q)
+      );
+      renderJobs(filtered);
+    });
+
+    async function initPortal() {
+      // Tampilkan data demo langsung agar web langsung siap dilihat
+      allJobs = DEMO_DATA.jobs;
+      renderJobs(allJobs);
+      renderChart(DEMO_DATA.stats);
+
+      if (!SCRIPT_URL || SCRIPT_URL.startsWith("MASUKKAN_")) {
+        document.getElementById("statusBanner").textContent = "Mode Tampilan Awal aktif (menampilkan contoh data). Hubungkan URL Google Apps Script untuk data live Spreadsheet.";
+        return;
+      }
+
+      document.getElementById("statusBanner").textContent = "Menyinkronkan data dari Google Spreadsheet...";
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getJobs`);
+        const data = await res.json();
+        if (data.jobs && data.jobs.length > 0) {
+          allJobs = data.jobs;
+          renderJobs(allJobs);
+        }
+        if (data.stats && data.stats.labels && data.stats.labels.length > 0) {
+          renderChart(data.stats);
+        }
+        document.getElementById("statusBanner").textContent = "Terhubung langsung ke database Google Sheets.";
+      } catch (err) {
+        document.getElementById("statusBanner").textContent = "Gagal mengambil data live, menampilkan data cadangan.";
+      }
+    }
+
+    initPortal();
+  </script>
+</body>
+</html>
