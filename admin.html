@@ -10,42 +10,6 @@
 
   <div class="max-w-3xl mx-auto space-y-6">
 
-    <!-- Area Foto Watermark Ide Pemilik Website (Di Paling Atas) -->
-    <section class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <img
-            id="watermarkDisplay"
-            alt="Watermark Ide Pemilik"
-            class="hidden w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-contain border border-slate-200 bg-slate-50 p-1 shrink-0"
-          />
-          <div id="watermarkPlaceholder" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-[11px] text-slate-400 text-center px-1 shrink-0">
-            Watermark Ide
-          </div>
-          <div>
-            <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full mb-1">
-              Identitas & Watermark Ide
-            </span>
-            <h2 class="text-sm sm:text-base font-bold text-slate-900">Foto Watermark Ide Pemilik Website</h2>
-            <p class="text-xs text-slate-500">Unggah gambar watermark pribadi Anda untuk ditampilkan di bagian atas.</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <label class="cursor-pointer bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg hover:bg-slate-800 transition">
-            Unggah Foto Watermark
-            <input type="file" id="watermarkInput" accept="image/*" class="hidden" />
-          </label>
-          <button
-            type="button"
-            id="clearWatermarkBtn"
-            class="hidden border border-slate-300 text-slate-600 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-slate-100 transition">
-            Hapus
-          </button>
-        </div>
-      </div>
-    </section>
-
     <!-- Kotak Login Khusus Pemilik Website -->
     <section id="loginSection" class="max-w-md mx-auto bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-200">
       <div class="flex items-center justify-between border-b pb-4 mb-5">
@@ -97,6 +61,42 @@
           </button>
         </div>
       </div>
+
+      <!-- Area Foto Watermark Ide Pemilik Website (Khusus Setelah Login Admin) -->
+      <section class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <img
+              id="watermarkDisplay"
+              alt="Watermark Ide Pemilik"
+              class="hidden w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-contain border border-slate-200 bg-slate-50 p-1 shrink-0"
+            />
+            <div id="watermarkPlaceholder" class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-[11px] text-slate-400 text-center px-1 shrink-0">
+              Watermark Ide
+            </div>
+            <div>
+              <span class="inline-block text-[11px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full mb-1">
+                Identitas & Watermark Ide
+              </span>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Foto Watermark Ide Pemilik Website</h2>
+              <p class="text-xs text-slate-500">Hanya dapat diubah atau dihapus oleh admin yang sudah login.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="cursor-pointer bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg hover:bg-slate-800 transition">
+              Unggah Foto Watermark
+              <input type="file" id="watermarkInput" accept="image/*" class="hidden" />
+            </label>
+            <button
+              type="button"
+              id="clearWatermarkBtn"
+              class="hidden border border-slate-300 text-slate-600 text-xs font-semibold px-3 py-2 rounded-lg hover:bg-slate-100 transition">
+              Hapus
+            </button>
+          </div>
+        </div>
+      </section>
 
       <!-- Form Upload Loker Baru -->
       <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
@@ -218,8 +218,9 @@
       return JSON.parse(text);
     }
 
-    // --- 1. Watermark Foto Ide di Bagian Atas ---
+    // --- 1. Watermark Foto Ide (Hanya Bisa Diubah Saat Sesi Admin Aktif) ---
     function loadSavedWatermark() {
+      if (!sessionPassword) return;
       const saved = localStorage.getItem(WATERMARK_STORAGE_KEY);
       const img = document.getElementById("watermarkDisplay");
       const placeholder = document.getElementById("watermarkPlaceholder");
@@ -239,6 +240,7 @@
     }
 
     document.getElementById("watermarkInput").addEventListener("change", function (e) {
+      if (!sessionPassword) return;
       const file = e.target.files[0];
       if (!file) return;
 
@@ -270,6 +272,7 @@
     });
 
     document.getElementById("clearWatermarkBtn").addEventListener("click", function () {
+      if (!sessionPassword) return;
       localStorage.removeItem(WATERMARK_STORAGE_KEY);
       document.getElementById("watermarkInput").value = "";
       loadSavedWatermark();
@@ -294,6 +297,7 @@
           document.getElementById("loginPassword").value = "";
           document.getElementById("loginSection").classList.add("hidden");
           document.getElementById("adminDashboard").classList.remove("hidden");
+          loadSavedWatermark();
           await loadJobsForAdmin();
         } else {
           errEl.textContent = data.message || "Password tidak valid.";
@@ -310,6 +314,10 @@
 
     document.getElementById("logoutBtn").addEventListener("click", function () {
       sessionPassword = "";
+      document.getElementById("watermarkDisplay").src = "";
+      document.getElementById("watermarkDisplay").classList.add("hidden");
+      document.getElementById("watermarkPlaceholder").classList.remove("hidden");
+      document.getElementById("clearWatermarkBtn").classList.add("hidden");
       document.getElementById("adminDashboard").classList.add("hidden");
       document.getElementById("loginSection").classList.remove("hidden");
     });
@@ -483,7 +491,6 @@
     });
 
     document.getElementById("refreshJobsBtn").addEventListener("click", loadJobsForAdmin);
-    loadSavedWatermark();
   </script>
 </body>
-                </html>
+                  </html>
